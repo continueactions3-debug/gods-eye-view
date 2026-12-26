@@ -123,3 +123,7 @@ composite-key idempotency/conflict behavior, basic container validation, and lin
 - `docs/PHASE4_INDEPENDENT_REVIEW.md`
 
 No original source workbook or source data was changed.
+
+## Pull request
+
+Draft for ChatGPT independent review: https://github.com/continueactions3-debug/gods-eye-view/pull/2
