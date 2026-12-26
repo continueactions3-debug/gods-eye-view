@@ -46,6 +46,8 @@
     "changelog:check": "node scripts/assemble-changelog.mjs --check",
     "dev": "vite",
     "dev:secure": "./scripts/dev-secure.sh",
+    "sandbox:ais": "node --env-file-if-exists=.env tools/nexus-ais-sandbox/server.mjs",
+    "test:sandbox:ais": "node --test tools/nexus-ais-sandbox/*.test.mjs",
     "opensky:import": "./scripts/opensky-import-client.sh",
     "build": "vite build",
     "build:panel": "node scripts/build-panel.mjs",
