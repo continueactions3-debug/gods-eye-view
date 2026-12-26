@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import schema from '../../schemas/phase4-staging-record.schema.json' with { type: 'json' };
 
 export const HOLD_SC = new Set(['SC80', 'SC84']);
 
@@ -8,9 +9,9 @@ export function buildCompositeKey({
   scNo = null,
 }) {
   return [
-    containerNo?.trim() || '',
-    imoNumber?.trim() || '',
-    scNo?.trim() || '',
+    typeof containerNo === 'string' ? containerNo.trim() : '',
+    typeof imoNumber === 'string' ? imoNumber.trim() : '',
+    typeof scNo === 'string' ? scNo.trim() : '',
   ].join('|');
 }
 
@@ -20,10 +21,32 @@ export function validateImo(value) {
 
 export function validateWitaTimestamp(value) {
   if (typeof value !== 'string') return false;
-  if (!/^\d{4}-\d{2}-\d{2}T.+\+08:00$/.test(value)) return false;
-  const normalized = value.slice(0, -6);
-  const date = new Date(normalized);
-  return Number.isFinite(date.getTime());
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\+08:00$/.exec(
+      value,
+    );
+  if (!match) return false;
+  const [, year, month, day, hour, minute, second] = match;
+  const monthNumber = Number(month);
+  const dayNumber = Number(day);
+  const hourNumber = Number(hour);
+  const minuteNumber = Number(minute);
+  const secondNumber = Number(second);
+  if (
+    monthNumber < 1 ||
+    monthNumber > 12 ||
+    dayNumber < 1 ||
+    dayNumber > 31 ||
+    hourNumber > 23 ||
+    minuteNumber > 59 ||
+    secondNumber > 59
+  ) {
+    return false;
+  }
+  const daysInMonth = new Date(
+    Date.UTC(Number(year), monthNumber, 0),
+  ).getUTCDate();
+  return dayNumber <= daysInMonth;
 }
 
 export function validateCoordinate(lat, lon) {
@@ -105,14 +128,82 @@ export function validateGpsEvidence(record) {
 }
 
 export function validateHold(record) {
-  const scNo = record?.sc_no?.trim();
+  const scNo = typeof record?.sc_no === 'string' ? record.sc_no.trim() : null;
   return HOLD_SC.has(scNo)
     ? { hold: true, reason: `${scNo} identity/conflict requires review` }
     : { hold: false, reason: null };
 }
 
+export function validateWithPhase4Schema(record) {
+  const reasons = [];
+  for (const field of schema.required || []) {
+    if (
+      record?.[field] === undefined ||
+      record?.[field] === null ||
+      record?.[field] === ''
+    ) {
+      reasons.push(`missing required field: ${field}`);
+    }
+  }
+
+  for (const [field, rule] of Object.entries(schema.properties || {})) {
+    const value = record?.[field];
+    if (value === undefined || value === null) continue;
+    if (rule.type !== undefined) {
+      const allowedTypes = Array.isArray(rule.type) ? rule.type : [rule.type];
+      const actualType =
+        value === null
+          ? 'null'
+          : typeof value === 'number'
+            ? 'number'
+            : typeof value === 'string'
+              ? 'string'
+              : typeof value === 'boolean'
+                ? 'boolean'
+                : Array.isArray(value)
+                  ? 'array'
+                  : 'object';
+      if (!allowedTypes.includes(actualType)) {
+        reasons.push(`${field} must be of type ${allowedTypes.join(' or ')}`);
+        continue;
+      }
+    }
+    if (
+      typeof value === 'string' &&
+      rule.minLength !== undefined &&
+      value.length < rule.minLength
+    ) {
+      reasons.push(`${field} must have at least ${rule.minLength} characters`);
+    }
+    if (Array.isArray(rule.enum) && !rule.enum.includes(value)) {
+      reasons.push(`${field} must be one of ${rule.enum.join(', ')}`);
+    }
+    if (rule.const !== undefined && value !== rule.const) {
+      reasons.push(`${field} must equal ${rule.const}`);
+    }
+    if (
+      rule.pattern &&
+      typeof value === 'string' &&
+      !new RegExp(rule.pattern).test(value)
+    ) {
+      reasons.push(`${field} does not match the schema pattern`);
+    }
+    if (typeof value === 'number') {
+      if (rule.minimum !== undefined && value < rule.minimum) {
+        reasons.push(`${field} is below ${rule.minimum}`);
+      }
+      if (rule.maximum !== undefined && value > rule.maximum) {
+        reasons.push(`${field} exceeds ${rule.maximum}`);
+      }
+    }
+  }
+  return { valid: reasons.length === 0, reasons };
+}
+
 export function validateStagingRecord(record) {
   const reasons = [];
+  const schemaResult = validateWithPhase4Schema(record);
+  if (!schemaResult.valid) reasons.push(...schemaResult.reasons);
   if (!record?.record_uid) reasons.push('missing record_uid');
   if (!record?.source_id) reasons.push('missing source_id');
   if (!record?.source_ref) reasons.push('missing source_ref');
@@ -128,7 +219,8 @@ export function validateStagingRecord(record) {
     const gps = validateGpsEvidence(record);
     if (!gps.valid) reasons.push(...gps.reasons);
   }
-  if (HOLD_SC.has(record?.sc_no?.trim())) {
+  const scNo = typeof record?.sc_no === 'string' ? record.sc_no.trim() : null;
+  if (HOLD_SC.has(scNo)) {
     return {
       valid: false,
       reasons: [...reasons, 'record is on HOLD'],

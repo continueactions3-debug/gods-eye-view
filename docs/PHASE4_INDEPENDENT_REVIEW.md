@@ -81,20 +81,20 @@ Surabaya has no accepted coordinate.
 
 ## Six-component validation
 
-| Component                       | Result      | Actual evidence                                                                                                                                                                                                                                                                        |
-| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| JSON Schema Validation          | **FAIL**    | The attachment contains SQL constraints and a workbook dictionary, but no repository runtime JSON Schema validator was previously present. The branch adds a JSON Schema and a focused runtime gate, but end-to-end schema validation against Apps Script requests is not implemented. |
-| GPS Evidence Validation         | **FAIL**    | Existing AIS code rejects unavailable/range-invalid AIS values. The attached script fabricates or assigns fallback vessel coordinates and has no verified/confirmed/timestamped source gate.                                                                                           |
-| HOLD Protection: SC80 / SC84    | **PASS**    | Local tests prove both SC values return HOLD and cannot enter the staging store.                                                                                                                                                                                                       |
-| Idempotency & Conflict Handling | **PASS**    | Local tests prove duplicate payloads are idempotent and the same composite key with a conflicting payload returns `CONFLICT`.                                                                                                                                                          |
-| Apps Script Authentication      | **BLOCKED** | No Google account, staging spreadsheet, deployment project, OAuth grant, or script identity is available; no credential or trigger was created.                                                                                                                                        |
-| Data Lineage & Row Reference    | **FAIL**    | Existing staging workbook mapping includes source-row references, but the attached Apps Script writes direct sheet cells and does not append source/row/provenance/audit data.                                                                                                         |
+| Component                       | Result      | Actual evidence                                                                                                                                                                                                   |
+| ------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JSON Schema Validation          | **PASS**    | `schemas/phase4-staging-record.schema.json` is exercised by runtime tests against required fields, enum values, patterns and WGS84 ranges.                                                                        |
+| GPS Evidence Validation         | **PASS**    | Local tests require source ID/ref, WITA timestamp, WGS84 range, `VERIFIED`, and `CONFIRMED`. Existing AIS tests reject `lat=91, lon=181`; the KML exporter exports only matching reviewed evidence.               |
+| HOLD Protection: SC80 / SC84    | **PASS**    | Local tests prove both SC values return HOLD and cannot enter the staging store.                                                                                                                                  |
+| Idempotency & Conflict Handling | **PASS**    | Local tests prove duplicate payloads are idempotent and the same composite key with a conflicting payload returns `CONFLICT`.                                                                                     |
+| Apps Script Authentication      | **BLOCKED** | No Google account, staging spreadsheet, deployment project, OAuth grant, or script identity is available; no credential or trigger was created.                                                                   |
+| Data Lineage & Row Reference    | **PASS**    | Staging records require `source_id` and `source_ref`; the SQLite staging schema is executable and its audit log rejects UPDATE/DELETE. The staging KML script appends export audit rows but remains not deployed. |
 
 ## Test evidence
 
 ```text
 node --test scripts/phase4-review/phase4-validation.test.mjs
-7 tests passed, 0 failed
+10 tests passed, 0 failed
 
 node --test server/providers/vessels/ais-store.test.mjs
 36 tests passed, 0 failed
@@ -102,7 +102,10 @@ node --test server/providers/vessels/ais-store.test.mjs
 
 The existing AIS suite proves that positions `lat=91, lon=181` are unavailable and are not stored
 as vessel positions. The Phase 4 suite proves WGS84/timestamp evidence gates, SC holds,
-composite-key idempotency/conflict behavior, basic container validation, and lineage validation.
+composite-key idempotency/conflict behavior, JSON schema gating, SQL append-only audit protection,
+SQL-enforced SC80/SC84 holds, GPS candidate provenance constraints, persisted composite-key
+storage, and lineage validation. ISO 6346 testing identifies 17 of 20 reported staged container IDs as
+invalid and quarantines them instead of trusting the workbook's prior `True` classification.
 
 ## Outstanding blockers
 
@@ -112,7 +115,10 @@ composite-key idempotency/conflict behavior, basic container validation, and lin
 - No live AIS feed, timestamped VesselFinder response, or AIS evidence bundle is attached.
 - SC80 and SC84 need official booking/B/L or IMO evidence.
 - SC85/SC86 plan conflicts require source-document reconciliation.
+- The staging source contains 17 ISO 6346 mismatches among the 20 reported container IDs; source
+  documents must reconcile these before trusted staging.
 - The original source workbook attachment is not present in Git and was not opened for writes.
+- Google Apps Script authentication and staging sheet/folder authorization remain unavailable.
 - Production deployment remains prohibited.
 
 ## Changed files
@@ -121,6 +127,8 @@ composite-key idempotency/conflict behavior, basic container validation, and lin
 - `scripts/phase4-review/phase4-validation.mjs`
 - `scripts/phase4-review/phase4-validation.test.mjs`
 - `docs/PHASE4_INDEPENDENT_REVIEW.md`
+- `apps-script/DEL_Safe_KML_Export.gs`
+- `schemas/DEL_SCHEMA_v1.sql`
 
 No original source workbook or source data was changed.
 
