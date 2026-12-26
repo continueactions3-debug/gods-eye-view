@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NEXUS AIS Sandbox</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101820;
+        color: #edf4f7;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 68rem;
+        padding: 2rem 1.25rem;
+      }
+      .banner {
+        border: 1px solid #e6a23c;
+        border-radius: 0.6rem;
+        color: #ffd58a;
+        padding: 0.9rem 1rem;
+      }
+      .muted {
+        color: #a7bbc6;
+      }
+      .status {
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      table {
+        border-collapse: collapse;
+        margin-top: 1.5rem;
+        width: 100%;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #344550;
+        padding: 0.75rem 0.5rem;
+        text-align: left;
+      }
+      th {
+        color: #a7bbc6;
+      }
+      code {
+        color: #ffd58a;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>NEXUS vessel &amp; AIS sandbox</h1>
+      <p class="banner">
+        SANDBOX ONLY — NOT A PRODUCTION SERVICE. Operational integration is
+        <strong>PENDING_VERIFY</strong> until SRON approval and source access are
+        confirmed.
+      </p>
+      <p>Provider: <span class="status" id="provider">PENDING_VERIFY</span></p>
+      <p id="reason" class="muted" role="status">Loading local sandbox status…</p>
+      <p>
+        Verified vessel master records:
+        <strong id="master-count">0</strong>
+        · eligible positions:
+        <strong id="verified-count">0</strong>
+        · records held pending review:
+        <strong id="pending-count">0</strong>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>IMO</th>
+            <th>Vessel</th>
+            <th>Position</th>
+            <th>Observed at (UTC)</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody id="records">
+          <tr><td colspan="5" class="muted">No verified positions loaded.</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">
+        Provider credentials stay server-side. Unmatched, stale, or
+        uncorroborated observations are never rendered as positions.
+      </p>
+    </main>
+    <script type="module" src="/dashboard.js"></script>
+  </body>
+</html>
