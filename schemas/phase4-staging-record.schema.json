@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sron.local/schemas/phase4-staging-record.schema.json",
+  "title": "SRON Phase 4 staging record",
+  "type": "object",
+  "required": [
+    "record_uid",
+    "key",
+    "source_id",
+    "source_ref",
+    "evidence_class",
+    "verification_status"
+  ],
+  "properties": {
+    "record_uid": { "type": "string", "minLength": 1 },
+    "key": { "type": "string", "pattern": "^[^|]+\\|[^|]+\\|[^|]+$" },
+    "source_id": { "type": "string", "minLength": 1 },
+    "source_ref": { "type": "string", "minLength": 1 },
+    "observed_at_wita": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?\\+08:00$"
+    },
+    "evidence_class": {
+      "enum": ["VERIFIED", "REPORTED", "ESTIMATED", "UNKNOWN"]
+    },
+    "verification_status": {
+      "enum": [
+        "CONFIRMED",
+        "PENDING",
+        "CONFLICTED",
+        "PENDING_CONFLICT",
+        "PENDING_SOURCE_DOCUMENT",
+        "REJECTED",
+        "UNKNOWN"
+      ]
+    },
+    "imo_number": { "type": ["string", "null"], "pattern": "^\\d{7}$" },
+    "sc_no": { "type": ["string", "null"], "minLength": 1 },
+    "container_no": { "type": ["string", "null"], "minLength": 1 },
+    "lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+    "lon": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+    "supplier_mapping": {
+      "const": "PROPOSAL_PENDING_APPROVAL"
+    }
+  },
+  "additionalProperties": true
+}
